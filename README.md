@@ -4,7 +4,7 @@ Baroco is proved by a direct constructive argument; the step Aristotle takes in 
 
 The certificate does not show whether these predicates are Aristotle's terms, or whether the reading of "some" is his: Lean checks the steps, not the meanings we give the signs.
 
-This folder is a local formalization only. It has not been published. Publishing waits on a direct yes.
+A short page of the same proofs, in the four-colour code style, is at [drewarrowood.github.io/wittgenstein-lean-baroco](https://drewarrowood.github.io/wittgenstein-lean-baroco/); the source of that page is `docs/index.html`. The `#print axioms` output for each main theorem is in [AXIOMS.txt](AXIOMS.txt).
 
 ## Build
 
@@ -28,7 +28,6 @@ The already-built toolchain at `/workspace/russell-lean-check` can also compile 
 cd /workspace/russell-lean-check && lake env lean /workspace/wittgenstein-lean-baroco/WittgensteinBaroco.lean
 ```
 
-A short page of the same proofs, in the four-colour code style, is in `docs/index.html`.
 
 ## Theorems
 
