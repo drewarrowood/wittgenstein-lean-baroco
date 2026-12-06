@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Baroco, the reductio step, and Darapti, in Lean</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { background: #ffffff; color: #000000; }
+  body {
+    margin: 0;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 18px;
+    line-height: 1.55;
+    font-style: normal;
+  }
+  main {
+    width: min(42rem, calc(100% - 2.4rem));
+    margin: 2rem auto 3rem;
+  }
+  h1, h2 {
+    font-family: Georgia, "Times New Roman", serif;
+    font-weight: 700;
+    font-style: normal;
+    color: #000000;
+  }
+  h1 { font-size: 1.7rem; line-height: 1.2; margin: 0 0 1rem; }
+  h2 { font-size: 1.15rem; margin: 2rem 0 0.7rem; }
+  p { margin: 0 0 1rem; }
+  a { color: #0000CC; }
+  code {
+    font-family: ui-monospace, "IBM Plex Mono", "Source Code Pro", Consolas, monospace;
+    font-size: 0.82em;
+    font-style: normal;
+    color: #000000;
+    background: #f6f6f6;
+    padding: 0.08em 0.28em;
+    border-radius: 3px;
+  }
+  .code-block {
+    margin: 1.1rem 0 1.3rem;
+    background: #ffffff;
+    color: #000000;
+    border: 1px solid #d0d0d0;
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .code-label {
+    font-family: system-ui, "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #000000;
+    padding: 0.45rem 0.85rem 0;
+    font-style: normal;
+  }
+  .code-block.is-output .code-label { color: #008000; }
+  .code-block pre {
+    margin: 0;
+    padding: 0.8rem 0.95rem 0.95rem;
+    overflow-x: auto;
+    font-family: ui-monospace, "IBM Plex Mono", "Source Code Pro", Consolas, monospace;
+    font-size: 0.78rem;
+    line-height: 1.5;
+    tab-size: 2;
+    color: #000000;
+    font-style: normal;
+  }
+  .code-block pre code { background: none; padding: 0; color: inherit; }
+  .code-block.is-output pre, .code-block.is-output pre code { color: #008000; }
+  .k { color: #0000CC; font-weight: 700; font-style: normal; }
+  .t { color: #0000CC; font-weight: 400; font-style: normal; }
+  .c { color: #008000; font-weight: 400; font-style: normal; }
+  .e { color: #CC0000; font-weight: 700; font-style: normal; }
+  .o { color: #000000; font-weight: 700; font-style: normal; }
+  em, i { font-style: normal; }
+</style>
+</head>
+<body>
+<main>
+<h1>Baroco, the reductio step, and Darapti, in Lean</h1>
+
+<p>Baroco is proved by a direct constructive argument; the step Aristotle takes in the reductio — from "it is not the case that some S is not M" to "all S are M" — is equivalent to excluded middle and to double-negation elimination; and Darapti holds only when existential import is written down, failing on an empty type.</p>
+
+<p>The certificate does not show whether these predicates are Aristotle's terms, or whether the reading of "some" is his: Lean checks the steps, not the meanings we give the signs.</p>
+
+<p>Core Lean 4.34.1, no Mathlib. There is no <code class="e">sorry</code>. This page is a local formalization only.</p>
+
+<h2>1. Baroco, constructively</h2>
+
+<p>All M are P; some S are not P; therefore some S are not M. The witness is the given object. If it were M, it would be P.</p>
+
+<div class="code-block">
+<pre><code><span class="k">theorem</span> baroco <span class="o">{</span>α <span class="o">:</span> <span class="t">Type</span><span class="o">}</span> <span class="o">(</span>M P S <span class="o">:</span> α <span class="o">→</span> <span class="t">Prop</span><span class="o">)</span>
+    <span class="o">(</span>hMP <span class="o">:</span> <span class="o">∀</span> x<span class="o">,</span> M x <span class="o">→</span> P x<span class="o">)</span> <span class="o">(</span>hSO <span class="o">:</span> <span class="o">∃</span> x<span class="o">,</span> S x <span class="o">∧</span> <span class="o">¬</span> P x<span class="o">)</span> <span class="o">:</span>
+    <span class="o">∃</span> x<span class="o">,</span> S x <span class="o">∧</span> <span class="o">¬</span> M x <span class="o">:=</span>
+  <span class="k">match</span> hSO <span class="k">with</span>
+  <span class="o">|</span> <span class="o">⟨</span>x<span class="o">,</span> hs<span class="o">,</span> hnp<span class="o">⟩</span> <span class="o">=&gt;</span> <span class="o">⟨</span>x<span class="o">,</span> hs<span class="o">,</span> <span class="k">fun</span> hm <span class="o">=&gt;</span> hnp <span class="o">(</span>hMP x hm<span class="o">)</span><span class="o">⟩</span></code></pre>
+</div>
+
+<div class="code-block is-output">
+<div class="code-label">Output</div>
+<pre><code>'baroco' does not depend on any axioms</code></pre>
+</div>
+
+<h2>2. The reductio step and excluded middle</h2>
+
+<p><code>ReductioStep</code> is the inference from "it is not the case that some S is not M" to "all S are M". It is equivalent to excluded middle, and to double-negation elimination. Both directions of each equivalence list no axioms, because the classical law is taken as a hypothesis. The direction from the step to excluded middle uses no classical library. Discharging the step with <code>Classical.em</code> does use that library.</p>
+
+<div class="code-block">
+<pre><code><span class="k">def</span> ReductioStep <span class="o">:</span> <span class="t">Prop</span> <span class="o">:=</span>
+  <span class="o">∀</span> <span class="o">(</span>α <span class="o">:</span> <span class="t">Type</span><span class="o">)</span> <span class="o">(</span>S M <span class="o">:</span> α <span class="o">→</span> <span class="t">Prop</span><span class="o">),</span>
+    <span class="o">¬</span> <span class="o">(</span><span class="o">∃</span> x<span class="o">,</span> S x <span class="o">∧</span> <span class="o">¬</span> M x<span class="o">)</span> <span class="o">→</span> <span class="o">∀</span> x<span class="o">,</span> S x <span class="o">→</span> M x
+
+<span class="k">theorem</span> reductio_step_imp_dne
+    <span class="o">(</span>h <span class="o">:</span> ReductioStep<span class="o">)</span> <span class="o">:</span> <span class="o">∀</span> p <span class="o">:</span> <span class="t">Prop</span><span class="o">,</span> <span class="o">¬¬</span> p <span class="o">→</span> p <span class="o">:=</span>
+  <span class="k">fun</span> p nnp <span class="o">=&gt;</span>
+    h <span class="t">Unit</span> <span class="o">(</span><span class="k">fun</span> _ <span class="o">=&gt;</span> <span class="t">True</span><span class="o">)</span> <span class="o">(</span><span class="k">fun</span> _ <span class="o">=&gt;</span> p<span class="o">)</span>
+      <span class="o">(</span><span class="k">fun</span> <span class="o">⟨</span>_<span class="o">,</span> _<span class="o">,</span> hp<span class="o">⟩</span> <span class="o">=&gt;</span> nnp hp<span class="o">)</span> <span class="o">()</span> <span class="t">True</span><span class="o">.</span>intro
+
+<span class="k">theorem</span> reductio_step_imp_lem
+    <span class="o">(</span>h <span class="o">:</span> ReductioStep<span class="o">)</span> <span class="o">:</span> <span class="o">∀</span> p <span class="o">:</span> <span class="t">Prop</span><span class="o">,</span> p <span class="o">∨</span> <span class="o">¬</span> p <span class="o">:=</span>
+  <span class="k">fun</span> p <span class="o">=&gt;</span>
+    reductio_step_imp_dne h <span class="o">(</span>p <span class="o">∨</span> <span class="o">¬</span> p<span class="o">)</span>
+      <span class="o">(</span><span class="k">fun</span> nlem <span class="o">=&gt;</span> nlem <span class="o">(</span><span class="t">Or</span><span class="o">.</span>inr <span class="o">(</span><span class="k">fun</span> hp <span class="o">=&gt;</span> nlem <span class="o">(</span><span class="t">Or</span><span class="o">.</span>inl hp<span class="o">))))</span>
+
+<span class="k">theorem</span> lem_imp_reductio_step
+    <span class="o">(</span>h <span class="o">:</span> <span class="o">∀</span> p <span class="o">:</span> <span class="t">Prop</span><span class="o">,</span> p <span class="o">∨</span> <span class="o">¬</span> p<span class="o">)</span> <span class="o">:</span> ReductioStep <span class="o">:=</span>
+  <span class="k">fun</span> _α _S M hnex x hs <span class="o">=&gt;</span>
+    <span class="k">match</span> h <span class="o">(</span>M x<span class="o">)</span> <span class="k">with</span>
+    <span class="o">|</span> <span class="t">Or</span><span class="o">.</span>inl hm <span class="o">=&gt;</span> hm
+    <span class="o">|</span> <span class="t">Or</span><span class="o">.</span>inr hnm <span class="o">=&gt;</span> <span class="o">(</span>hnex <span class="o">⟨</span>x<span class="o">,</span> hs<span class="o">,</span> hnm<span class="o">⟩)</span><span class="o">.</span>elim
+
+<span class="k">theorem</span> reductio_step_iff_lem <span class="o">:</span>
+    ReductioStep <span class="o">↔</span> <span class="o">∀</span> p <span class="o">:</span> <span class="t">Prop</span><span class="o">,</span> p <span class="o">∨</span> <span class="o">¬</span> p <span class="o">:=</span>
+  <span class="o">⟨</span>reductio_step_imp_lem<span class="o">,</span> lem_imp_reductio_step<span class="o">⟩</span>
+
+<span class="k">theorem</span> reductio_step <span class="o">:</span> ReductioStep <span class="o">:=</span>
+  <span class="k">fun</span> _α _S M hnex x hs <span class="o">=&gt;</span>
+    <span class="k">match</span> <span class="t">Classical</span><span class="o">.</span>em <span class="o">(</span>M x<span class="o">)</span> <span class="k">with</span>
+    <span class="o">|</span> <span class="t">Or</span><span class="o">.</span>inl hm <span class="o">=&gt;</span> hm
+    <span class="o">|</span> <span class="t">Or</span><span class="o">.</span>inr hnm <span class="o">=&gt;</span> <span class="o">(</span>hnex <span class="o">⟨</span>x<span class="o">,</span> hs<span class="o">,</span> hnm<span class="o">⟩)</span><span class="o">.</span>elim</code></pre>
+</div>
+
+<div class="code-block is-output">
+<div class="code-label">Output</div>
+<pre><code>'reductio_step_imp_dne' does not depend on any axioms
+'reductio_step_imp_lem' does not depend on any axioms
+'lem_imp_reductio_step' does not depend on any axioms
+'reductio_step_iff_lem' does not depend on any axioms
+'reductio_step' depends on axioms: [propext, Classical.choice, Quot.sound]</code></pre>
+</div>
+
+<h2>3. Darapti needs existential import</h2>
+
+<p>All M are P; all M are S; therefore some S is P. On the empty type the premises hold and the conclusion fails. With <code>∃ x, M x</code>, or with <code>[Nonempty { x // M x }]</code>, the mood goes through.</p>
+
+<div class="code-block">
+<pre><code><span class="k">theorem</span> darapti <span class="o">{</span>α <span class="o">:</span> <span class="t">Type</span><span class="o">}</span> <span class="o">(</span>P M S <span class="o">:</span> α <span class="o">→</span> <span class="t">Prop</span><span class="o">)</span>
+    <span class="o">(</span>hM <span class="o">:</span> <span class="o">∃</span> x<span class="o">,</span> M x<span class="o">)</span>
+    <span class="o">(</span>hMP <span class="o">:</span> <span class="o">∀</span> x<span class="o">,</span> M x <span class="o">→</span> P x<span class="o">)</span> <span class="o">(</span>hMS <span class="o">:</span> <span class="o">∀</span> x<span class="o">,</span> M x <span class="o">→</span> S x<span class="o">)</span> <span class="o">:</span>
+    <span class="o">∃</span> x<span class="o">,</span> S x <span class="o">∧</span> P x <span class="o">:=</span>
+  <span class="k">match</span> hM <span class="k">with</span>
+  <span class="o">|</span> <span class="o">⟨</span>x<span class="o">,</span> hm<span class="o">⟩</span> <span class="o">=&gt;</span> <span class="o">⟨</span>x<span class="o">,</span> hMS x hm<span class="o">,</span> hMP x hm<span class="o">⟩</span>
+
+<span class="k">theorem</span> darapti_of_nonempty <span class="o">{</span>α <span class="o">:</span> <span class="t">Type</span><span class="o">}</span> <span class="o">{</span>P M S <span class="o">:</span> α <span class="o">→</span> <span class="t">Prop</span><span class="o">}</span>
+    <span class="o">[</span>hN <span class="o">:</span> <span class="t">Nonempty</span> <span class="o">{</span> x <span class="o">//</span> M x <span class="o">}]</span>
+    <span class="o">(</span>hMP <span class="o">:</span> <span class="o">∀</span> x<span class="o">,</span> M x <span class="o">→</span> P x<span class="o">)</span> <span class="o">(</span>hMS <span class="o">:</span> <span class="o">∀</span> x<span class="o">,</span> M x <span class="o">→</span> S x<span class="o">)</span> <span class="o">:</span>
+    <span class="o">∃</span> x<span class="o">,</span> S x <span class="o">∧</span> P x <span class="o">:=</span>
+  <span class="k">match</span> hN <span class="k">with</span>
+  <span class="o">|</span> <span class="o">⟨⟨</span>x<span class="o">,</span> hm<span class="o">⟩⟩</span> <span class="o">=&gt;</span> <span class="o">⟨</span>x<span class="o">,</span> hMS x hm<span class="o">,</span> hMP x hm<span class="o">⟩</span>
+
+<span class="k">theorem</span> darapti_fails_on_empty <span class="o">:</span>
+    <span class="o">¬</span> <span class="o">(</span><span class="o">∀</span> <span class="o">(</span>P M S <span class="o">:</span> <span class="t">Empty</span> <span class="o">→</span> <span class="t">Prop</span><span class="o">),</span>
+        <span class="o">(</span><span class="o">∀</span> x<span class="o">,</span> M x <span class="o">→</span> P x<span class="o">)</span> <span class="o">→</span> <span class="o">(</span><span class="o">∀</span> x<span class="o">,</span> M x <span class="o">→</span> S x<span class="o">)</span> <span class="o">→</span> <span class="o">∃</span> x<span class="o">,</span> S x <span class="o">∧</span> P x<span class="o">)</span> <span class="o">:=</span>
+  <span class="k">fun</span> h <span class="o">=&gt;</span>
+    <span class="k">match</span> h <span class="o">(</span><span class="k">fun</span> _ <span class="o">=&gt;</span> <span class="t">True</span><span class="o">)</span> <span class="o">(</span><span class="k">fun</span> _ <span class="o">=&gt;</span> <span class="t">True</span><span class="o">)</span> <span class="o">(</span><span class="k">fun</span> _ <span class="o">=&gt;</span> <span class="t">True</span><span class="o">)</span>
+        <span class="o">(</span><span class="k">fun</span> x <span class="o">=&gt;</span> x<span class="o">.</span>elim<span class="o">)</span> <span class="o">(</span><span class="k">fun</span> x <span class="o">=&gt;</span> x<span class="o">.</span>elim<span class="o">)</span> <span class="k">with</span>
+    <span class="o">|</span> <span class="o">⟨</span>x<span class="o">,</span> _<span class="o">⟩</span> <span class="o">=&gt;</span> x<span class="o">.</span>elim</code></pre>
+</div>
+
+<div class="code-block is-output">
+<div class="code-label">Output</div>
+<pre><code>'darapti' does not depend on any axioms
+'darapti_of_nonempty' does not depend on any axioms
+'darapti_fails_on_empty' does not depend on any axioms</code></pre>
+</div>
+
+<h2>4. Names struck</h2>
+
+<p>The same step, with the predicate names written <code>A</code> and <code>B</code>. The proofs are the same proofs. The kernel treats the two statements as the same.</p>
+
+<div class="code-block">
+<pre><code><span class="k">def</span> ReductioStepStruck <span class="o">:</span> <span class="t">Prop</span> <span class="o">:=</span>
+  <span class="o">∀</span> <span class="o">(</span>α <span class="o">:</span> <span class="t">Type</span><span class="o">)</span> <span class="o">(</span>A B <span class="o">:</span> α <span class="o">→</span> <span class="t">Prop</span><span class="o">),</span>
+    <span class="o">¬</span> <span class="o">(</span><span class="o">∃</span> x<span class="o">,</span> A x <span class="o">∧</span> <span class="o">¬</span> B x<span class="o">)</span> <span class="o">→</span> <span class="o">∀</span> x<span class="o">,</span> A x <span class="o">→</span> B x
+
+<span class="k">theorem</span> reductio_step_eq_struck <span class="o">:</span> ReductioStep <span class="o">=</span> ReductioStepStruck <span class="o">:=</span> <span class="k">rfl</span></code></pre>
+</div>
+
+<div class="code-block is-output">
+<div class="code-label">Output</div>
+<pre><code>'reductio_step_eq_struck' does not depend on any axioms
+'reductio_step_struck_iff_lem' does not depend on any axioms
+'reductio_step_struck_iff_dne' does not depend on any axioms
+'reductio_step_struck' depends on axioms: [propext, Classical.choice, Quot.sound]</code></pre>
+</div>
+
+</main>
+</body>
+</html>

@@ -1,0 +1,6 @@
+name = "wittgenstein-lean-baroco"
+version = "0.1.0"
+defaultTargets = ["WittgensteinBaroco"]
+
+[[lean_lib]]
+name = "WittgensteinBaroco"

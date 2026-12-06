@@ -1,0 +1,28 @@
+#print axioms output for each main theorem in WittgensteinBaroco.lean
+
+Captured from:
+  cd /workspace/wittgenstein-lean-baroco
+  lake env lean WittgensteinBaroco.lean
+
+Lean 4.34.1 (commit 5045d0056413266e57c625dcd7c365b10e377c52). Core Lean only; no Mathlib.
+Recorded 5 December 2026.
+
+'baroco' does not depend on any axioms
+'reductio_step_imp_dne' does not depend on any axioms
+'reductio_step_imp_lem' does not depend on any axioms
+'lem_imp_reductio_step' does not depend on any axioms
+'dne_imp_reductio_step' does not depend on any axioms
+'reductio_step_iff_lem' does not depend on any axioms
+'reductio_step_iff_dne' does not depend on any axioms
+'reductio_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'darapti' does not depend on any axioms
+'darapti_of_nonempty' does not depend on any axioms
+'darapti_fails_on_empty' does not depend on any axioms
+'reductio_step_eq_struck' does not depend on any axioms
+'reductio_step_struck_imp_dne' does not depend on any axioms
+'reductio_step_struck_imp_lem' does not depend on any axioms
+'lem_imp_reductio_step_struck' does not depend on any axioms
+'dne_imp_reductio_step_struck' does not depend on any axioms
+'reductio_step_struck_iff_lem' does not depend on any axioms
+'reductio_step_struck_iff_dne' does not depend on any axioms
+'reductio_step_struck' depends on axioms: [propext, Classical.choice, Quot.sound]
